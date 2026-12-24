@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cíclope: Incursión Doomsday</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #09060b;
+      color: #f4f1ea;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+      user-select: none;
+    }
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      max-width: 1280px;
+      max-height: 720px;
+      display: block;
+      border-radius: 10px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+      background: #1a060c;
+      cursor: crosshair;
+    }
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1240px, calc(100vw - 28px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      background: rgba(15, 11, 18, 0.82);
+      border: 1px solid rgba(255, 215, 64, 0.32);
+      backdrop-filter: blur(6px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .btn {
+      pointer-events: auto;
+      background: rgba(28, 20, 34, 0.9);
+      color: #ffd84d;
+      border: 1px solid rgba(255, 216, 77, 0.5);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); background: rgba(54, 32, 48, 0.95); }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 5, 10, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 20;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      width: min(560px, calc(100vw - 32px));
+      background: linear-gradient(180deg, rgba(25, 16, 28, 0.96), rgba(14, 10, 18, 0.98));
+      border: 1px solid rgba(255, 68, 88, 0.45);
+      border-radius: 16px;
+      padding: 26px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.8);
+    }
+    .card h1 { font-size: 26px; color: #ff4b66; margin-bottom: 6px; }
+    .card p { font-size: 14px; color: #d8d0de; line-height: 1.45; margin-bottom: 14px; }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+      font-size: 12.5px;
+    }
+    .ctrl {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .ctrl b { color: #ffd84d; }
+    .primary-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(90deg, #e11d48, #f59e0b);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+    }
+    .scores {
+      margin-top: 14px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      padding-top: 12px;
+      font-size: 13px;
+    }
+    .scores h3 { font-size: 13px; color: #ffd84d; margin-bottom: 6px; text-transform: uppercase; }
+    .score-row { display: flex; justify-content: space-between; padding: 3px 0; color: #e5dfeb; }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game" width="1280" height="720"></canvas>
+  </div>
+
+  <div class="hud-top">
+    <div class="hud-group">
+      <div class="pill" id="hud-round">Ronda 1</div>
+      <div class="pill" id="hud-score">Puntos: 0</div>
+      <div class="pill" id="hud-hp">Cíclope: 100%</div>
+      <div class="pill" id="hud-power">Potencia: 1.0x</div>
+      <div class="pill" id="hud-ult">Definitiva: 0%</div>
+    </div>
+    <div class="hud-group">
+      <button class="btn" id="btn-style">Estilo: Funko Pop!</button>
+      <button class="btn" id="btn-restart">Reiniciar</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="card">
+      <h1 id="ov-title">Cíclope: Incursión Doomsday</h1>
+      <p id="ov-desc">
+        Defiende las afueras de la Mansión X bajo un cielo rojo de incursión. Cíclope resiste de rodillas
+        con desgaste progresivo frente a Centinelas (rápidos, blindados y aéreos) y Doctor Doom.
+      </p>
+      <div class="controls">
+        <div class="ctrl"><b>Ratón / Clic:</b> Apuntar y disparar rayo óptico</div>
+        <div class="ctrl"><b>Q / E:</b> Ajustar potencia del rayo (afecta carga Ult)</div>
+        <div class="ctrl"><b>R / Clic derecho:</b> Ataque Definitivo</div>
+        <div class="ctrl"><b>P:</b> Pausar / Continuar</div>
+      </div>
+      <button class="primary-btn" id="btn-start">Iniciar Incursión</button>
+      <div class="scores">
+        <h3>Tabla de puntuaciones máximas</h3>
+        <div id="score-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const hudRound = document.getElementById('hud-round');
+    const hudScore = document.getElementById('hud-score');
+    const hudHp = document.getElementById('hud-hp');
+    const hudPower = document.getElementById('hud-power');
+    const hudUlt = document.getElementById('hud-ult');
+    const overlay = document.getElementById('overlay');
+    const ovTitle = document.getElementById('ov-title');
+    const ovDesc = document.getElementById('ov-desc');
+    const scoreList = document.getElementById('score-list');
+    const btnStart = document.getElementById('btn-start');
+    const btnStyle = document.getElementById('btn-style');
+    const btnRestart = document.getElementById('btn-restart');
+
+    const STORAGE_KEY = 'cyclops_doomsday_scores_v1';
+
+    const state = {
+      mode: 'menu', // menu | playing | ending | gameover
+      endless: false,
+      style: 'funko', // funko | doomsday
+      round: 1,
+      score: 0,
+      hp: 100,
+      maxHp: 100,
+      fatigue: 0,
+      powerMult: 1.0, // 0.8 .. 1.8
+      ultCharge: 0, // 0 .. 100
+      ultTimer: 0,
+      paused: false,
+      firing: false,
+      mouse: { x: 920, y: 380 },
+      shake: 0,
+      time: 0,
+      lightningTimer: 2.2,
+      enemies: [],
+      projectiles: [],
+      sparks: [],
+      spawnQueue: [],
+      spawnCooldown: 0,
+      doom: null,
+      jet: { x: -160, y: 240, active: false, vy: 0 }
+    };
+
+    function loadScores() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveScore(score, modeLabel) {
+      const list = loadScores();
+      list.push({ score, mode: modeLabel, date: new Date().toLocaleDateString('es-MX') });
+      list.sort((a, b) => b.score - a.score);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 6)));
+      renderScores();
+    }
+
+    function renderScores() {
+      const list = loadScores();
+      if (!list.length) {
+        scoreList.innerHTML = '<div class="score-row"><span>Sin registros aún</span><span>—</span></div>';
+        return;
+      }
+      scoreList.innerHTML = list.map((s, i) =>
+        `<div class="score-row"><span>#${i + 1} · ${s.mode} (${s.date})</span><b>${s.score.toLocaleString('es-MX')}</b></div>`
+      ).join('');
+    }
+
+    function buildRound(r) {
+      state.spawnQueue = [];
+      const count = 5 + r * 2;
+      const types = ['fast', 'armored', 'aerial'];
+      for (let i = 0; i < count; i++) {
+        const t = r === 1 ? (i % 2 === 0 ? 'fast' : 'aerial') : types[(i + r) % types.length];
+        state.spawnQueue.push(t);
+      }
+      if (r >= 4 && !state.doom) {
+        const scale = state.endless ? 1 + (r - 4) * 0.35 : 1;
+        state.doom = {
+          x: 1090,
+          y: 430,
+          baseY: 430,
+          hp: Math.round(1600 * scale),
+          maxHp: Math.round(1600 * scale),
+          attackTimer: 1.8,
+          pattern: 0
+        };
+      }
+    }
+
+    function startGame(endless = false) {
+      state.mode = 'playing';
+      state.endless = endless;
+      state.round = endless ? 5 : 1;
+      state.score = endless ? state.score : 0;
+      state.maxHp = 100;
+      state.hp = 100;
+      state.fatigue = 0;
+      state.powerMult = 1.0;
+      state.ultCharge = 0;
+      state.ultTimer = 0;
+      state.paused = false;
+      state.enemies = [];
+      state.projectiles = [];
+      state.sparks = [];
+      state.doom = null;
+      state.jet = { x: -160, y: 240, active: false, vy: 0 };
+      buildRound(state.round);
+      overlay.classList.add('hidden');
+    }
+
+    function spawnEnemy(type) {
+      const yBase = type === 'aerial' ? 190 + Math.random() * 140 : 455 + Math.random() * 65;
+      const hpMap = { fast: 65, armored: 210, aerial: 105 };
+      const spdMap = { fast: 125, armored: 48, aerial: 86 };
+      const rScale = 1 + (state.round - 1) * 0.14;
+      state.enemies.push({
+        type,
+        x: 1330,
+        y: yBase,
+        baseY: yBase,
+        hp: Math.round(hpMap[type] * rScale),
+        maxHp: Math.round(hpMap[type] * rScale),
+        speed: spdMap[type],
+        attackTimer: 1.2 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function triggerUlt() {
+      if (state.ultCharge < 100 || state.mode !== 'playing') return;
+      state.ultCharge = 0;
+      state.ultTimer = 1.25;
+      state.shake = 18;
+      // Massive damage to all enemies and Doom
+      for (const e of state.enemies) {
+        e.hp -= 380;
+        spawnSparks(e.x, e.y, '#ff4d6d', 24);
+      }
+      if (state.doom) {
+        state.doom.hp -= 460;
+        spawnSparks(state.doom.x, state.doom.y, '#ffd84d', 34);
+      }
+      state.projectiles = [];
+    }
+
+    function spawnSparks(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 90 + Math.random() * 320;
+        state.sparks.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 60,
+          life: 0.25 + Math.random() * 0.35,
+          maxLife: 0.6,
+          color
+        });
+      }
+    }
+
+    function drawSkyAndMansion() {
+      const sky = ctx.createLinearGradient(0, 0, 0, 440);
+      sky.addColorStop(0, '#180409');
+      sky.addColorStop(0.55, '#6b0f1d');
+      sky.addColorStop(1, '#c82333');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 1280, 440);
+
+      // Incursion rift
+      ctx.save();
+      ctx.translate(650, 120);
+      const rift = ctx.createRadialGradient(0, 0, 10, 0, 0, 190);
+      rift.addColorStop(0, 'rgba(255, 220, 230, 0.9)');
+      rift.addColorStop(0.45, 'rgba(255, 36, 78, 0.45)');
+      rift.addColorStop(1, 'rgba(255, 36, 78, 0)');
+      ctx.fillStyle = rift;
+      ctx.beginPath();
+      ctx.arc(0, 0, 190, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // X-Mansion silhouette
+      ctx.fillStyle = '#241118';
+      ctx.fillRect(70, 310, 260, 130);
+      ctx.beginPath();
+      ctx.moveTo(60, 310);
+      ctx.lineTo(200, 235);
+      ctx.lineTo(340, 310);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(182, 200, 36, 45);
+      ctx.fillStyle = '#ff9aa2';
+      for (let gx = 95; gx < 300; gx += 38) {
+        for (let gy = 335; gy < 415; gy += 34) {
+          ctx.fillRect(gx, gy, 14, 18);
+        }
+      }
+
+      // Green lawn
+      const lawn = ctx.createLinearGradient(0, 430, 0, 720);
+      lawn.addColorStop(0, '#2e6f34');
+      lawn.addColorStop(0.35, '#225828');
+      lawn.addColorStop(1, '#133317');
+      ctx.fillStyle = lawn;
+      ctx.fillRect(0, 430, 1280, 290);
+    }
+
+    function drawCyclops() {
+      const x = 185;
+      const y = 525 + Math.sin(state.time * 6) * (1.5 + state.fatigue * 2.5);
+      const wear = Math.min(1, state.fatigue);
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(10, 68, 72, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const isFunko = state.style === 'funko';
+
+      // Kneeling legs & boots
+      ctx.fillStyle = isFunko ? '#23479c' : '#1b263b';
+      ctx.fillRect(-35, 22, 48, 34);
+      ctx.fillStyle = isFunko ? '#8d5b4c' : '#3a4659';
+      ctx.fillRect(-45, 42, 44, 24);
+      ctx.fillRect(10, 26, 42, 38);
+
+      // Torso
+      ctx.fillStyle = isFunko ? '#1e4294' : '#253247';
+      ctx.beginPath();
+      ctx.roundRect(-34, -22, 68, 54, 14);
+      ctx.fill();
+
+      // Yellow X-harness / belt
+      ctx.fillStyle = isFunko ? '#facc15' : '#eab308';
+      ctx.fillRect(-34, 18, 68, 12);
+      ctx.beginPath();
+      ctx.moveTo(-26, -20);
+      ctx.lineTo(14, 22);
+      ctx.lineTo(25, 16);
+      ctx.lineTo(-14, -24);
+      ctx.closePath();
+      ctx.fill();
+
+      // Arms
+      ctx.fillStyle = isFunko ? '#1e4294' : '#253247';
+      ctx.fillRect(18, -12, 38, 18);
+      ctx.fillStyle = '#141418';
+      ctx.beginPath();
+      ctx.arc(58, -3, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head (Funko oversized vs Doomsday armored)
+      if (isFunko) {
+        ctx.fillStyle = '#f3d2b3';
+        ctx.beginPath();
+        ctx.roundRect(-52, -116, 104, 96, 28);
+        ctx.fill();
+
+        // Sculpted brown hair
+        ctx.fillStyle = '#4a2c1d';
+        ctx.beginPath();
+        ctx.moveTo(-54, -84);
+        ctx.quadraticCurveTo(-50, -142, 8, -138);
+        ctx.quadraticCurveTo(56, -136, 56, -86);
+        ctx.quadraticCurveTo(22, -104, -54, -84);
+        ctx.fill();
+
+        // Yellow-rimmed black visor + ruby slit
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.roundRect(-50, -88, 100, 32, 10);
+        ctx.fill();
+        ctx.fillStyle = '#121216';
+        ctx.fillRect(-44, -82, 88, 20);
+        ctx.fillStyle = '#ff1e42';
+        ctx.fillRect(-38, -77, 76, 10);
+      } else {
+        ctx.fillStyle = '#2b3950';
+        ctx.beginPath();
+        ctx.roundRect(-34, -86, 68, 62, 16);
+        ctx.fill();
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(-26, -64, 58, 12);
+      }
+
+      // Battle wear cracks
+      if (wear > 0.15) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-18, -10);
+        ctx.lineTo(-4, 6);
+        ctx.lineTo(-12, 20);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawSentinel(e) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      const scale = e.type === 'armored' ? 1.24 : e.type === 'fast' ? 0.88 : 1.0;
+      ctx.scale(scale, scale);
+
+      // Violet torso & boots, crimson limbs & head (reference figure)
+      ctx.fillStyle = '#6d4c9c';
+      ctx.beginPath();
+      ctx.roundRect(-34, -52, 68, 72, 10);
+      ctx.fill();
+
+      // Chest reactor
+      ctx.fillStyle = '#3b2859';
+      ctx.beginPath();
+      ctx.arc(0, -24, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ff4d6d';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Crimson arms & legs
+      ctx.fillStyle = '#9e2a4b';
+      ctx.fillRect(-52, -46, 18, 56);
+      ctx.fillRect(34, -46, 18, 56);
+      ctx.fillRect(-28, 20, 22, 46);
+      ctx.fillRect(6, 20, 22, 46);
+
+      // Violet gauntlets & boots
+      ctx.fillStyle = '#6d4c9c';
+      ctx.fillRect(-54, -4, 22, 26);
+      ctx.fillRect(32, -4, 22, 26);
+      ctx.fillRect(-32, 46, 28, 24);
+      ctx.fillRect(4, 46, 28, 24);
+
+      // Head
+      ctx.fillStyle = '#9e2a4b';
+      ctx.beginPath();
+      ctx.roundRect(-20, -86, 40, 36, 8);
+      ctx.fill();
+      ctx.fillStyle = '#d98a6c';
+      ctx.fillRect(-13, -70, 26, 16);
+      ctx.fillStyle = '#ff2a55';
+      ctx.fillRect(-10, -67, 6, 5);
+      ctx.fillRect(4, -67, 6, 5);
+
+      // HP bar
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(-32, -102, 64, 6);
+      ctx.fillStyle = '#ff3b5c';
+      ctx.fillRect(-32, -102, 64 * Math.max(0, e.hp / e.maxHp), 6);
+
+      ctx.restore();
+    }
+
+    function drawDoom(d) {
+      ctx.save();
+      ctx.translate(d.x, d.y);
+
+      // Forest-green cape
+      ctx.fillStyle = '#1f3b28';
+      ctx.beginPath();
+      ctx.moveTo(-58, -76);
+      ctx.quadraticCurveTo(0, -136, 58, -76);
+      ctx.lineTo(78, 76);
+      ctx.lineTo(-78, 76);
+      ctx.closePath();
+      ctx.fill();
+
+      // Armored legs & crossed arms
+      ctx.fillStyle = '#9aa3ad';
+      ctx.fillRect(-38, 28, 30, 44);
+      ctx.fillRect(8, 28, 30, 44);
+      ctx.fillStyle = '#1f3b28';
+      ctx.fillRect(-46, 8, 92, 26);
+
+      // Funko-style riveted silver mask
+      ctx.fillStyle = '#b8c0c8';
+      ctx.beginPath();
+      ctx.roundRect(-52, -104, 104, 92, 24);
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Eye slits & mouth grille
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(-34, -64, 24, 12);
+      ctx.fillRect(10, -64, 24, 12);
+      ctx.fillRect(-22, -32, 44, 10);
+
+      // Crossed arms
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-46, -12, 92, 24);
+
+      // Doom HP bar
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(-110, -134, 220, 12);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(-110, -134, 220 * Math.max(0, d.hp / d.maxHp), 12);
+
+      ctx.restore();
+    }
+
+    function drawBeam() {
+      const originX = 212;
+      const originY = 450;
+      const jitter = (Math.random() - 0.5) * (8 * state.powerMult);
+      const tx = state.mouse.x;
+      const ty = state.mouse.y + jitter;
+
+      if (state.ultTimer > 0) {
+        ctx.save();
+        const g = ctx.createLinearGradient(originX, originY, 1280, ty);
+        g.addColorStop(0, '#fff5f7');
+        g.addColorStop(0.4, '#ff1e42');
+        g.addColorStop(1, '#ffd84d');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 68 * state.ultTimer;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(originX, originY);
+        ctx.lineTo(1280, ty);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      if (!state.firing) return;
+
+      ctx.save();
+      const width = 14 * state.powerMult;
+      ctx.strokeStyle = 'rgba(255, 30, 66, 0.35)';
+      ctx.lineWidth = width * 2.1;
+      ctx.beginPath();
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ff1e42';
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fff0f3';
+      ctx.lineWidth = Math.max(3, width * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawJetEnding() {
+      const j = state.jet;
+      ctx.save();
+      ctx.translate(j.x, j.y);
+      ctx.rotate(-0.14);
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(95, 0);
+      ctx.lineTo(-75, -24);
+      ctx.lineTo(-95, -52);
+      ctx.lineTo(-55, 0);
+      ctx.lineTo(-95, 52);
+      ctx.lineTo(-75, 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-35, -8, 45, 16);
+      ctx.restore();
+    }
+
+    function update(dt) {
+      state.time += dt;
+      if (state.paused) return;
+
+      if (state.ultTimer > 0) state.ultTimer = Math.max(0, state.ultTimer - dt);
+      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 45);
+
+      if (state.mode === 'ending') {
+        state.jet.active = true;
+        state.jet.x += 260 * dt;
+        state.jet.y -= 75 * dt;
+        if (state.jet.x > 1420) {
+          overlay.classList.remove('hidden');
+          ovTitle.textContent = '¡Incursión contenida!';
+          ovDesc.textContent = 'El X-Jet despegó con los X-Men. ¿Quieres continuar en Modo Infinito?';
+          btnStart.textContent = 'Entrar a Modo Infinito';
+          btnStart.onclick = () => startGame(true);
+          saveScore(state.score, 'Historia');
+          state.mode = 'menu';
+        }
+        return;
+      }
+
+      if (state.mode !== 'playing') return;
+
+      // Spawn enemies
+      if (state.spawnQueue.length > 0) {
+        state.spawnCooldown -= dt;
+        if (state.spawnCooldown <= 0) {
+          spawnEnemy(state.spawnQueue.shift());
+          state.spawnCooldown = Math.max(0.65, 1.8 - state.round * 0.12);
+        }
+      }
+
+      // Beam damage & manual power vs ult charge trade-off
+      if (state.firing) {
+        const originX = 212;
+        const originY = 450;
+        const dx = state.mouse.x - originX;
+        const dy = state.mouse.y - originY;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = dx / len;
+        const ny = dy / len;
+
+        // Higher powerMult slows ult charging
+        const ultRate = Math.max(3.5, 18 / state.powerMult);
+        state.ultCharge = Math.min(100, state.ultCharge + ultRate * dt);
+
+        const dmg = 115 * state.powerMult * dt;
+        for (const e of state.enemies) {
+          const proj = (e.x - originX) * nx + (e.y - originY) * ny;
+          if (proj > 0) {
+            const cx = originX + nx * proj;
+            const cy = originY + ny * proj;
+            if (Math.hypot(e.x - cx, e.y - cy) < 56) {
+              e.hp -= dmg;
+              if (Math.random() < 0.45) spawnSparks(e.x, e.y, '#ff4d6d', 2);
+            }
+          }
+        }
+        if (state.doom) {
+          const proj = (state.doom.x - originX) * nx + (state.doom.y - originY) * ny;
+          if (proj > 0) {
+            const cx = originX + nx * proj;
+            const cy = originY + ny * proj;
+            if (Math.hypot(state.doom.x - cx, state.doom.y - cy) < 82) {
+              state.doom.hp -= dmg * 0.85;
+              if (Math.random() < 0.5) spawnSparks(state.doom.x, state.doom.y, '#ffd84d', 3);
+            }
+          }
+        }
+      }
+
+      // Enemies update
+      for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const e = state.enemies[i];
+        e.phase += dt * 3;
+        if (e.x > 460) e.x -= e.speed * dt;
+        if (e.type === 'aerial') e.y = e.baseY + Math.sin(e.phase) * 28;
+
+        e.attackTimer -= dt;
+        if (e.attackTimer <= 0) {
+          e.attackTimer = e.type === 'fast' ? 1.4 : 2.3;
+          const a = Math.atan2(510 - e.y, 195 - e.x);
+          state.projectiles.push({
+            x: e.x - 20, y: e.y - 20,
+            vx: Math.cos(a) * 320, vy: Math.sin(a) * 320,
+            dmg: e.type === 'armored' ? 13 : 8,
+            color: '#ff4d6d'
+          });
+        }
+
+        if (e.hp <= 0) {
+          state.score += e.type === 'armored' ? 250 : 120;
+          spawnSparks(e.x, e.y, '#ff9aa2', 16);
+          state.enemies.splice(i, 1);
+        }
+      }
+
+      // Doom update
+      if (state.doom) {
+        const d = state.doom;
+        d.y = d.baseY + Math.sin(state.time * 2.2) * 34;
+        d.attackTimer -= dt;
+        if (d.attackTimer <= 0) {
+          d.pattern = (d.pattern + 1) % 2;
+          d.attackTimer = 1.65;
+          const count = d.pattern === 0 ? 3 : 5;
+          for (let k = 0; k < count; k++) {
+            const spread = (k - (count - 1) / 2) * 0.14;
+            const a = Math.atan2(510 - d.y, 195 - d.x) + spread;
+            state.projectiles.push({
+              x: d.x - 40, y: d.y - 20,
+              vx: Math.cos(a) * 360, vy: Math.sin(a) * 360,
+              dmg: 14,
+              color: '#4ade80'
+            });
+          }
+        }
+        if (d.hp <= 0) {
+          state.score += 2500;
+          spawnSparks(d.x, d.y, '#4ade80', 45);
+          state.doom = null;
+          if (!state.endless) {
+            state.mode = 'ending';
+            return;
+          } else {
+            state.round += 1;
+            buildRound(state.round);
+          }
+        }
+      }
+
+      // Projectiles
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const p = state.projectiles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (Math.hypot(p.x - 195, p.y - 510) < 52) {
+          state.hp = Math.max(0, state.hp - p.dmg);
+          state.shake = 10;
+          spawnSparks(p.x, p.y, p.color, 8);
+          state.projectiles.splice(i, 1);
+          continue;
+        }
+        if (p.x < -40 || p.y > 760 || p.y < -40) state.projectiles.splice(i, 1);
+      }
+
+      // Sparks
+      for (let i = state.sparks.length - 1; i >= 0; i--) {
+        const s = state.sparks[i];
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.vy += 420 * dt;
+        s.life -= dt;
+        if (s.life <= 0) state.sparks.splice(i, 1);
+      }
+
+      // Round progression & fatigue
+      if (state.spawnQueue.length === 0 && state.enemies.length === 0 && !state.doom) {
+        state.round += 1;
+        state.fatigue = Math.min(1, state.fatigue + 0.14);
+        state.maxHp = Math.max(55, 100 - state.round * 4);
+        state.hp = Math.min(state.maxHp, state.hp + 18);
+        buildRound(state.round);
+      }
+
+      if (state.hp <= 0) {
+        state.mode = 'gameover';
+        saveScore(state.score, state.endless ? 'Infinito' : 'Historia');
+        overlay.classList.remove('hidden');
+        ovTitle.textContent = 'Cíclope ha caído';
+        ovDesc.textContent = `Puntuación final: ${state.score.toLocaleString('es-MX')} en la ronda ${state.round}.`;
+        btnStart.textContent = 'Reintentar';
+        btnStart.onclick = () => startGame(false);
+      }
+
+      hudRound.textContent = state.endless ? `Infinito · Ronda ${state.round}` : `Ronda ${state.round}`;
+      hudScore.textContent = `Puntos: ${state.score.toLocaleString('es-MX')}`;
+      hudHp.textContent = `Cíclope: ${Math.round(state.hp)}/${state.maxHp}`;
+      hudPower.textContent = `Potencia: ${state.powerMult.toFixed(1)}x`;
+      hudUlt.textContent = `Definitiva: ${Math.floor(state.ultCharge)}%`;
+    }
+
+    function render() {
+      ctx.save();
+      if (state.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+      }
+      drawSkyAndMansion();
+      drawBeam();
+      drawCyclops();
+      for (const e of state.enemies) drawSentinel(e);
+      if (state.doom) drawDoom(state.doom);
+
+      for (const p of state.projectiles) {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const s of state.sparks) {
+        ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+        ctx.fillStyle = s.color;
+        ctx.fillRect(s.x, s.y, 4, 4);
+      }
+      ctx.globalAlpha = 1;
+
+      if (state.jet.active || state.mode === 'ending') drawJetEnding();
+      ctx.restore();
+    }
+
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - (loop.last || ts)) / 1000);
+      loop.last = ts;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      state.mouse.x = ((e.clientX - r.left) / r.width) * 1280;
+      state.mouse.y = ((e.clientY - r.top) / r.height) * 720;
+    });
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 2) triggerUlt();
+      else state.firing = true;
+    });
+    window.addEventListener('mouseup', () => { state.firing = false; });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'q' || e.key === 'Q') state.powerMult = Math.max(0.8, state.powerMult - 0.1);
+      if (e.key === 'e' || e.key === 'E') state.powerMult = Math.min(1.8, state.powerMult + 0.1);
+      if (e.key === 'r' || e.key === 'R') triggerUlt();
+      if (e.key === 'p' || e.key === 'P') state.paused = !state.paused;
+    });
+
+    btnStart.onclick = () => startGame(false);
+    btnRestart.onclick = () => startGame(false);
+    btnStyle.onclick = () => {
+      state.style = state.style === 'funko' ? 'doomsday' : 'funko';
+      btnStyle.textContent = state.style === 'funko' ? 'Estilo: Funko Pop!' : 'Estilo: Doomsday';
+    };
+
+    renderScores();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
