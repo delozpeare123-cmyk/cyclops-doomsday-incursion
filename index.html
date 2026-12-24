@@ -87,21 +87,38 @@
     }
     .overlay.hidden { display: none; }
     .card {
-      width: min(560px, calc(100vw - 32px));
-      background: linear-gradient(180deg, rgba(25, 16, 28, 0.96), rgba(14, 10, 18, 0.98));
+      width: min(620px, calc(100vw - 32px));
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(25, 16, 28, 0.97), rgba(14, 10, 18, 0.99));
       border: 1px solid rgba(255, 68, 88, 0.45);
       border-radius: 16px;
-      padding: 26px;
+      padding: 24px;
       box-shadow: 0 24px 70px rgba(0,0,0,0.8);
     }
-    .card h1 { font-size: 26px; color: #ff4b66; margin-bottom: 6px; }
-    .card p { font-size: 14px; color: #d8d0de; line-height: 1.45; margin-bottom: 14px; }
+    .card h1 { font-size: 25px; color: #ff4b66; margin-bottom: 6px; }
+    .card p { font-size: 13.5px; color: #d8d0de; line-height: 1.45; margin-bottom: 12px; }
+    .player-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .input {
+      flex: 1;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 9px;
+      padding: 9px 12px;
+      color: #fff;
+      font-size: 13px;
+    }
+    .input::placeholder { color: #a99eb3; }
     .controls {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      margin-bottom: 16px;
-      font-size: 12.5px;
+      margin-bottom: 14px;
+      font-size: 12px;
     }
     .ctrl {
       background: rgba(255,255,255,0.05);
@@ -112,7 +129,7 @@
     .ctrl b { color: #ffd84d; }
     .primary-btn {
       width: 100%;
-      padding: 12px 16px;
+      padding: 11px 16px;
       border: none;
       border-radius: 10px;
       background: linear-gradient(90deg, #e11d48, #f59e0b);
@@ -122,14 +139,39 @@
       letter-spacing: 0.4px;
       cursor: pointer;
     }
-    .scores {
+    .section {
       margin-top: 14px;
       border-top: 1px solid rgba(255,255,255,0.12);
       padding-top: 12px;
-      font-size: 13px;
+      font-size: 12.5px;
     }
-    .scores h3 { font-size: 13px; color: #ffd84d; margin-bottom: 6px; text-transform: uppercase; }
-    .score-row { display: flex; justify-content: space-between; padding: 3px 0; color: #e5dfeb; }
+    .section h3 { font-size: 12.5px; color: #ffd84d; margin-bottom: 6px; text-transform: uppercase; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+    .tab {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: #e5dfeb;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active { background: rgba(225,29,72,0.35); border-color: #ff4b66; color: #fff; }
+    .score-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; color: #e5dfeb; border-bottom: 1px dashed rgba(255,255,255,0.06); }
+    .actions-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .mini-btn {
+      background: rgba(255,255,255,0.09);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #ffd84d;
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cfg-grid { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 6px; }
+    .status-msg { margin-top: 6px; font-size: 11.5px; color: #86efac; min-height: 16px; }
   </style>
 </head>
 <body>
@@ -139,6 +181,7 @@
 
   <div class="hud-top">
     <div class="hud-group">
+      <div class="pill" id="hud-player">Jugador: Invitado</div>
       <div class="pill" id="hud-round">Ronda 1</div>
       <div class="pill" id="hud-score">Puntos: 0</div>
       <div class="pill" id="hud-hp">Cíclope: 100%</div>
@@ -147,6 +190,7 @@
     </div>
     <div class="hud-group">
       <button class="btn" id="btn-style">Estilo: Funko Pop!</button>
+      <button class="btn" id="btn-scores">Marcadores</button>
       <button class="btn" id="btn-restart">Reiniciar</button>
     </div>
   </div>
@@ -156,18 +200,59 @@
       <h1 id="ov-title">Cíclope: Incursión Doomsday</h1>
       <p id="ov-desc">
         Defiende las afueras de la Mansión X bajo un cielo rojo de incursión. Cíclope resiste de rodillas
-        con desgaste progresivo frente a Centinelas (rápidos, blindados y aéreos) y Doctor Doom.
+        con desgaste progresivo frente a Centinelas y Doctor Doom.
       </p>
+
+      <div class="player-row">
+        <input class="input" id="player-name" type="text" maxlength="20" placeholder="Tu apodo (ej. Scott, Alex...)" />
+        <button class="mini-btn" id="btn-save-name">Guardar apodo</button>
+      </div>
+
       <div class="controls">
         <div class="ctrl"><b>Ratón / Clic:</b> Apuntar y disparar rayo óptico</div>
-        <div class="ctrl"><b>Q / E:</b> Ajustar potencia del rayo (afecta carga Ult)</div>
+        <div class="ctrl"><b>Q / E:</b> Ajustar potencia (afecta carga Ult)</div>
         <div class="ctrl"><b>R / Clic derecho:</b> Ataque Definitivo</div>
         <div class="ctrl"><b>P:</b> Pausar / Continuar</div>
       </div>
+
       <button class="primary-btn" id="btn-start">Iniciar Incursión</button>
-      <div class="scores">
-        <h3>Tabla de puntuaciones máximas</h3>
-        <div id="score-list"></div>
+
+      <div class="section">
+        <div class="tabs">
+          <button class="tab active" id="tab-local">Local (Navegador)</button>
+          <button class="tab" id="tab-global">Global (Nube)</button>
+          <button class="tab" id="tab-sync">Exportar / Importar</button>
+        </div>
+
+        <div id="panel-local">
+          <h3>Tabla local</h3>
+          <div id="score-list-local"></div>
+        </div>
+
+        <div id="panel-global" style="display:none;">
+          <h3>Tabla global (Supabase REST)</h3>
+          <div id="score-list-global"></div>
+          <div class="cfg-grid">
+            <input class="input" id="sb-url" type="text" placeholder="Supabase URL (ej. https://xxxx.supabase.co)" />
+            <input class="input" id="sb-key" type="password" placeholder="Supabase anon public key" />
+            <input class="input" id="sb-table" type="text" placeholder="Tabla (por defecto: high_scores)" />
+          </div>
+          <div class="actions-row">
+            <button class="mini-btn" id="btn-save-sb">Guardar config</button>
+            <button class="mini-btn" id="btn-refresh-sb">Actualizar global</button>
+          </div>
+        </div>
+
+        <div id="panel-sync" style="display:none;">
+          <h3>Compartir puntuaciones entre amigos (JSON)</h3>
+          <textarea class="input" id="sync-json" rows="4" style="width:100%; resize:vertical;" placeholder="Aquí aparece tu JSON exportado o pega el de un amigo..."></textarea>
+          <div class="actions-row">
+            <button class="mini-btn" id="btn-export">Exportar JSON</button>
+            <button class="mini-btn" id="btn-copy">Copiar</button>
+            <button class="mini-btn" id="btn-import">Importar y fusionar</button>
+          </div>
+        </div>
+        <div class="status-msg" id="status-msg"></div>
       </div>
     </div>
   </div>
@@ -176,73 +261,179 @@
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
 
+    const hudPlayer = document.getElementById('hud-player');
     const hudRound = document.getElementById('hud-round');
     const hudScore = document.getElementById('hud-score');
     const hudHp = document.getElementById('hud-hp');
     const hudPower = document.getElementById('hud-power');
     const hudUlt = document.getElementById('hud-ult');
+
     const overlay = document.getElementById('overlay');
     const ovTitle = document.getElementById('ov-title');
     const ovDesc = document.getElementById('ov-desc');
-    const scoreList = document.getElementById('score-list');
-    const btnStart = document.getElementById('btn-start');
-    const btnStyle = document.getElementById('btn-style');
-    const btnRestart = document.getElementById('btn-restart');
+    const playerNameInput = document.getElementById('player-name');
+    const statusMsg = document.getElementById('status-msg');
 
-    const STORAGE_KEY = 'cyclops_doomsday_scores_v1';
+    const scoreListLocal = document.getElementById('score-list-local');
+    const scoreListGlobal = document.getElementById('score-list-global');
+    const syncJson = document.getElementById('sync-json');
+
+    const sbUrlInput = document.getElementById('sb-url');
+    const sbKeyInput = document.getElementById('sb-key');
+    const sbTableInput = document.getElementById('sb-table');
+
+    const STORAGE_SCORES = 'cyclops_doomsday_scores_v2';
+    const STORAGE_PLAYER = 'cyclops_doomsday_player_v1';
+    const STORAGE_SB = 'cyclops_doomsday_sb_v1';
 
     const state = {
-      mode: 'menu', // menu | playing | ending | gameover
+      mode: 'menu',
       endless: false,
-      style: 'funko', // funko | doomsday
+      style: 'funko',
+      player: localStorage.getItem(STORAGE_PLAYER) || 'Invitado',
       round: 1,
       score: 0,
       hp: 100,
       maxHp: 100,
       fatigue: 0,
-      powerMult: 1.0, // 0.8 .. 1.8
-      ultCharge: 0, // 0 .. 100
+      powerMult: 1.0,
+      ultCharge: 0,
       ultTimer: 0,
       paused: false,
       firing: false,
       mouse: { x: 920, y: 380 },
       shake: 0,
       time: 0,
-      lightningTimer: 2.2,
       enemies: [],
       projectiles: [],
       sparks: [],
       spawnQueue: [],
       spawnCooldown: 0,
       doom: null,
-      jet: { x: -160, y: 240, active: false, vy: 0 }
+      jet: { x: -160, y: 240, active: false }
     };
 
-    function loadScores() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-      } catch {
-        return [];
-      }
+    function setStatus(msg, isErr = false) {
+      statusMsg.style.color = isErr ? '#fca5a5' : '#86efac';
+      statusMsg.textContent = msg;
     }
 
-    function saveScore(score, modeLabel) {
-      const list = loadScores();
-      list.push({ score, mode: modeLabel, date: new Date().toLocaleDateString('es-MX') });
-      list.sort((a, b) => b.score - a.score);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 6)));
-      renderScores();
+    function loadLocalScores() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_SCORES)) || []; }
+      catch { return []; }
     }
 
-    function renderScores() {
-      const list = loadScores();
+    function saveLocalScores(list) {
+      const clean = list
+        .filter(x => x && typeof x.score === 'number')
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 20);
+      localStorage.setItem(STORAGE_SCORES, JSON.stringify(clean));
+      renderLocalScores();
+    }
+
+    function renderLocalScores() {
+      const list = loadLocalScores().slice(0, 8);
       if (!list.length) {
-        scoreList.innerHTML = '<div class="score-row"><span>Sin registros aún</span><span>—</span></div>';
+        scoreListLocal.innerHTML = '<div class="score-row"><span>Sin registros aún</span><span>—</span></div>';
         return;
       }
-      scoreList.innerHTML = list.map((s, i) =>
-        `<div class="score-row"><span>#${i + 1} · ${s.mode} (${s.date})</span><b>${s.score.toLocaleString('es-MX')}</b></div>`
+      scoreListLocal.innerHTML = list.map((s, i) =>
+        `<div class="score-row"><span>#${i + 1} · <b>${escapeHtml(s.player || 'Invitado')}</b> (${s.mode} · ${s.date || ''})</span><b>${Number(s.score).toLocaleString('es-MX')}</b></div>`
       ).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function loadSbConfig() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_SB)) || { url: '', key: '', table: 'high_scores' }; }
+      catch { return { url: '', key: '', table: 'high_scores' }; }
+    }
+
+    function initSbInputs() {
+      const cfg = loadSbConfig();
+      sbUrlInput.value = cfg.url || '';
+      sbKeyInput.value = cfg.key || '';
+      sbTableInput.value = cfg.table || 'high_scores';
+    }
+
+    async function fetchGlobalScores() {
+      const cfg = loadSbConfig();
+      if (!cfg.url || !cfg.key) {
+        scoreListGlobal.innerHTML = '<div class="score-row"><span>Configura URL y anon key de Supabase para ver el marcador global.</span></div>';
+        return;
+      }
+      const table = encodeURIComponent(cfg.table || 'high_scores');
+      const endpoint = `${cfg.url.replace(/\/+$/, '')}/rest/v1/${table}?select=player,score,mode,created_at&order=score.desc&limit=10`;
+      try {
+        const res = await fetch(endpoint, {
+          headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = await res.json();
+        if (!rows.length) {
+          scoreListGlobal.innerHTML = '<div class="score-row"><span>Sin puntajes en la nube todavía</span></div>';
+          return;
+        }
+        scoreListGlobal.innerHTML = rows.map((r, i) =>
+          `<div class="score-row"><span>#${i + 1} · <b>${escapeHtml(r.player || 'Invitado')}</b> (${escapeHtml(r.mode || 'Historia')})</span><b>${Number(r.score).toLocaleString('es-MX')}</b></div>`
+        ).join('');
+        setStatus('Marcador global actualizado.');
+      } catch (e) {
+        scoreListGlobal.innerHTML = '<div class="score-row"><span>No se pudo cargar el marcador global.</span></div>';
+        setStatus(`Error global: ${e.message}`, true);
+      }
+    }
+
+    async function pushGlobalScore(entry) {
+      const cfg = loadSbConfig();
+      if (!cfg.url || !cfg.key) return;
+      const table = encodeURIComponent(cfg.table || 'high_scores');
+      const endpoint = `${cfg.url.replace(/\/+$/, '')}/rest/v1/${table}`;
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            apikey: cfg.key,
+            Authorization: `Bearer ${cfg.key}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal'
+          },
+          body: JSON.stringify({
+            player: entry.player,
+            score: entry.score,
+            mode: entry.mode,
+            round: state.round
+          })
+        });
+        if (res.ok) {
+          setStatus('Puntaje enviado al marcador global.');
+          fetchGlobalScores();
+        }
+      } catch (e) {
+        setStatus(`Guardado local OK; falló envío global: ${e.message}`, true);
+      }
+    }
+
+    function recordScore(score, modeLabel) {
+      const player = (playerNameInput.value || state.player || 'Invitado').trim().slice(0, 20) || 'Invitado';
+      state.player = player;
+      localStorage.setItem(STORAGE_PLAYER, player);
+      hudPlayer.textContent = `Jugador: ${player}`;
+
+      const entry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        player,
+        score,
+        mode: modeLabel,
+        date: new Date().toLocaleDateString('es-MX')
+      };
+      const list = loadLocalScores();
+      list.push(entry);
+      saveLocalScores(list);
+      pushGlobalScore(entry);
     }
 
     function buildRound(r) {
@@ -256,18 +447,19 @@
       if (r >= 4 && !state.doom) {
         const scale = state.endless ? 1 + (r - 4) * 0.35 : 1;
         state.doom = {
-          x: 1090,
-          y: 430,
-          baseY: 430,
-          hp: Math.round(1600 * scale),
-          maxHp: Math.round(1600 * scale),
-          attackTimer: 1.8,
-          pattern: 0
+          x: 1090, y: 430, baseY: 430,
+          hp: Math.round(1600 * scale), maxHp: Math.round(1600 * scale),
+          attackTimer: 1.8, pattern: 0
         };
       }
     }
 
     function startGame(endless = false) {
+      const p = (playerNameInput.value || state.player || 'Invitado').trim().slice(0, 20) || 'Invitado';
+      state.player = p;
+      localStorage.setItem(STORAGE_PLAYER, p);
+      hudPlayer.textContent = `Jugador: ${p}`;
+
       state.mode = 'playing';
       state.endless = endless;
       state.round = endless ? 5 : 1;
@@ -283,7 +475,7 @@
       state.projectiles = [];
       state.sparks = [];
       state.doom = null;
-      state.jet = { x: -160, y: 240, active: false, vy: 0 };
+      state.jet = { x: -160, y: 240, active: false };
       buildRound(state.round);
       overlay.classList.add('hidden');
     }
@@ -294,15 +486,9 @@
       const spdMap = { fast: 125, armored: 48, aerial: 86 };
       const rScale = 1 + (state.round - 1) * 0.14;
       state.enemies.push({
-        type,
-        x: 1330,
-        y: yBase,
-        baseY: yBase,
-        hp: Math.round(hpMap[type] * rScale),
-        maxHp: Math.round(hpMap[type] * rScale),
-        speed: spdMap[type],
-        attackTimer: 1.2 + Math.random() * 1.4,
-        phase: Math.random() * Math.PI * 2
+        type, x: 1330, y: yBase, baseY: yBase,
+        hp: Math.round(hpMap[type] * rScale), maxHp: Math.round(hpMap[type] * rScale),
+        speed: spdMap[type], attackTimer: 1.2 + Math.random() * 1.4, phase: Math.random() * Math.PI * 2
       });
     }
 
@@ -311,15 +497,8 @@
       state.ultCharge = 0;
       state.ultTimer = 1.25;
       state.shake = 18;
-      // Massive damage to all enemies and Doom
-      for (const e of state.enemies) {
-        e.hp -= 380;
-        spawnSparks(e.x, e.y, '#ff4d6d', 24);
-      }
-      if (state.doom) {
-        state.doom.hp -= 460;
-        spawnSparks(state.doom.x, state.doom.y, '#ffd84d', 34);
-      }
+      for (const e of state.enemies) { e.hp -= 380; spawnSparks(e.x, e.y, '#ff4d6d', 24); }
+      if (state.doom) { state.doom.hp -= 460; spawnSparks(state.doom.x, state.doom.y, '#ffd84d', 34); }
       state.projectiles = [];
     }
 
@@ -327,361 +506,130 @@
       for (let i = 0; i < count; i++) {
         const a = Math.random() * Math.PI * 2;
         const sp = 90 + Math.random() * 320;
-        state.sparks.push({
-          x, y,
-          vx: Math.cos(a) * sp,
-          vy: Math.sin(a) * sp - 60,
-          life: 0.25 + Math.random() * 0.35,
-          maxLife: 0.6,
-          color
-        });
+        state.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.25 + Math.random() * 0.35, maxLife: 0.6, color });
       }
     }
 
     function drawSkyAndMansion() {
       const sky = ctx.createLinearGradient(0, 0, 0, 440);
-      sky.addColorStop(0, '#180409');
-      sky.addColorStop(0.55, '#6b0f1d');
-      sky.addColorStop(1, '#c82333');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, 1280, 440);
+      sky.addColorStop(0, '#180409'); sky.addColorStop(0.55, '#6b0f1d'); sky.addColorStop(1, '#c82333');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, 1280, 440);
 
-      // Incursion rift
-      ctx.save();
-      ctx.translate(650, 120);
+      ctx.save(); ctx.translate(650, 120);
       const rift = ctx.createRadialGradient(0, 0, 10, 0, 0, 190);
-      rift.addColorStop(0, 'rgba(255, 220, 230, 0.9)');
-      rift.addColorStop(0.45, 'rgba(255, 36, 78, 0.45)');
-      rift.addColorStop(1, 'rgba(255, 36, 78, 0)');
-      ctx.fillStyle = rift;
-      ctx.beginPath();
-      ctx.arc(0, 0, 190, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      rift.addColorStop(0, 'rgba(255, 220, 230, 0.9)'); rift.addColorStop(0.45, 'rgba(255, 36, 78, 0.45)'); rift.addColorStop(1, 'rgba(255, 36, 78, 0)');
+      ctx.fillStyle = rift; ctx.beginPath(); ctx.arc(0, 0, 190, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 
-      // X-Mansion silhouette
-      ctx.fillStyle = '#241118';
-      ctx.fillRect(70, 310, 260, 130);
-      ctx.beginPath();
-      ctx.moveTo(60, 310);
-      ctx.lineTo(200, 235);
-      ctx.lineTo(340, 310);
-      ctx.closePath();
-      ctx.fill();
+      ctx.fillStyle = '#241118'; ctx.fillRect(70, 310, 260, 130);
+      ctx.beginPath(); ctx.moveTo(60, 310); ctx.lineTo(200, 235); ctx.lineTo(340, 310); ctx.closePath(); ctx.fill();
       ctx.fillRect(182, 200, 36, 45);
       ctx.fillStyle = '#ff9aa2';
-      for (let gx = 95; gx < 300; gx += 38) {
-        for (let gy = 335; gy < 415; gy += 34) {
-          ctx.fillRect(gx, gy, 14, 18);
-        }
-      }
+      for (let gx = 95; gx < 300; gx += 38) for (let gy = 335; gy < 415; gy += 34) ctx.fillRect(gx, gy, 14, 18);
 
-      // Green lawn
       const lawn = ctx.createLinearGradient(0, 430, 0, 720);
-      lawn.addColorStop(0, '#2e6f34');
-      lawn.addColorStop(0.35, '#225828');
-      lawn.addColorStop(1, '#133317');
-      ctx.fillStyle = lawn;
-      ctx.fillRect(0, 430, 1280, 290);
+      lawn.addColorStop(0, '#2e6f34'); lawn.addColorStop(0.35, '#225828'); lawn.addColorStop(1, '#133317');
+      ctx.fillStyle = lawn; ctx.fillRect(0, 430, 1280, 290);
     }
 
     function drawCyclops() {
-      const x = 185;
-      const y = 525 + Math.sin(state.time * 6) * (1.5 + state.fatigue * 2.5);
-      const wear = Math.min(1, state.fatigue);
-
-      ctx.save();
-      ctx.translate(x, y);
-
-      // Shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.beginPath();
-      ctx.ellipse(10, 68, 72, 16, 0, 0, Math.PI * 2);
-      ctx.fill();
-
+      const x = 185, y = 525 + Math.sin(state.time * 6) * (1.5 + state.fatigue * 2.5);
       const isFunko = state.style === 'funko';
-
-      // Kneeling legs & boots
-      ctx.fillStyle = isFunko ? '#23479c' : '#1b263b';
-      ctx.fillRect(-35, 22, 48, 34);
-      ctx.fillStyle = isFunko ? '#8d5b4c' : '#3a4659';
-      ctx.fillRect(-45, 42, 44, 24);
-      ctx.fillRect(10, 26, 42, 38);
-
-      // Torso
-      ctx.fillStyle = isFunko ? '#1e4294' : '#253247';
-      ctx.beginPath();
-      ctx.roundRect(-34, -22, 68, 54, 14);
-      ctx.fill();
-
-      // Yellow X-harness / belt
-      ctx.fillStyle = isFunko ? '#facc15' : '#eab308';
-      ctx.fillRect(-34, 18, 68, 12);
-      ctx.beginPath();
-      ctx.moveTo(-26, -20);
-      ctx.lineTo(14, 22);
-      ctx.lineTo(25, 16);
-      ctx.lineTo(-14, -24);
-      ctx.closePath();
-      ctx.fill();
-
-      // Arms
-      ctx.fillStyle = isFunko ? '#1e4294' : '#253247';
-      ctx.fillRect(18, -12, 38, 18);
-      ctx.fillStyle = '#141418';
-      ctx.beginPath();
-      ctx.arc(58, -3, 11, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Head (Funko oversized vs Doomsday armored)
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.beginPath(); ctx.ellipse(10, 68, 72, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isFunko ? '#23479c' : '#1b263b'; ctx.fillRect(-35, 22, 48, 34);
+      ctx.fillStyle = isFunko ? '#8d5b4c' : '#3a4659'; ctx.fillRect(-45, 42, 44, 24); ctx.fillRect(10, 26, 42, 38);
+      ctx.fillStyle = isFunko ? '#1e4294' : '#253247'; ctx.beginPath(); ctx.roundRect(-34, -22, 68, 54, 14); ctx.fill();
+      ctx.fillStyle = isFunko ? '#facc15' : '#eab308'; ctx.fillRect(-34, 18, 68, 12);
+      ctx.beginPath(); ctx.moveTo(-26, -20); ctx.lineTo(14, 22); ctx.lineTo(25, 16); ctx.lineTo(-14, -24); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = isFunko ? '#1e4294' : '#253247'; ctx.fillRect(18, -12, 38, 18);
+      ctx.fillStyle = '#141418'; ctx.beginPath(); ctx.arc(58, -3, 11, 0, Math.PI * 2); ctx.fill();
       if (isFunko) {
-        ctx.fillStyle = '#f3d2b3';
-        ctx.beginPath();
-        ctx.roundRect(-52, -116, 104, 96, 28);
-        ctx.fill();
-
-        // Sculpted brown hair
-        ctx.fillStyle = '#4a2c1d';
-        ctx.beginPath();
-        ctx.moveTo(-54, -84);
-        ctx.quadraticCurveTo(-50, -142, 8, -138);
-        ctx.quadraticCurveTo(56, -136, 56, -86);
-        ctx.quadraticCurveTo(22, -104, -54, -84);
-        ctx.fill();
-
-        // Yellow-rimmed black visor + ruby slit
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.roundRect(-50, -88, 100, 32, 10);
-        ctx.fill();
-        ctx.fillStyle = '#121216';
-        ctx.fillRect(-44, -82, 88, 20);
-        ctx.fillStyle = '#ff1e42';
-        ctx.fillRect(-38, -77, 76, 10);
+        ctx.fillStyle = '#f3d2b3'; ctx.beginPath(); ctx.roundRect(-52, -116, 104, 96, 28); ctx.fill();
+        ctx.fillStyle = '#4a2c1d'; ctx.beginPath(); ctx.moveTo(-54, -84); ctx.quadraticCurveTo(-50, -142, 8, -138); ctx.quadraticCurveTo(56, -136, 56, -86); ctx.quadraticCurveTo(22, -104, -54, -84); ctx.fill();
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.roundRect(-50, -88, 100, 32, 10); ctx.fill();
+        ctx.fillStyle = '#121216'; ctx.fillRect(-44, -82, 88, 20);
+        ctx.fillStyle = '#ff1e42'; ctx.fillRect(-38, -77, 76, 10);
       } else {
-        ctx.fillStyle = '#2b3950';
-        ctx.beginPath();
-        ctx.roundRect(-34, -86, 68, 62, 16);
-        ctx.fill();
-        ctx.fillStyle = '#e11d48';
-        ctx.fillRect(-26, -64, 58, 12);
+        ctx.fillStyle = '#2b3950'; ctx.beginPath(); ctx.roundRect(-34, -86, 68, 62, 16); ctx.fill();
+        ctx.fillStyle = '#e11d48'; ctx.fillRect(-26, -64, 58, 12);
       }
-
-      // Battle wear cracks
-      if (wear > 0.15) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-18, -10);
-        ctx.lineTo(-4, 6);
-        ctx.lineTo(-12, 20);
-        ctx.stroke();
-      }
-
       ctx.restore();
     }
 
     function drawSentinel(e) {
-      ctx.save();
-      ctx.translate(e.x, e.y);
+      ctx.save(); ctx.translate(e.x, e.y);
       const scale = e.type === 'armored' ? 1.24 : e.type === 'fast' ? 0.88 : 1.0;
       ctx.scale(scale, scale);
-
-      // Violet torso & boots, crimson limbs & head (reference figure)
-      ctx.fillStyle = '#6d4c9c';
-      ctx.beginPath();
-      ctx.roundRect(-34, -52, 68, 72, 10);
-      ctx.fill();
-
-      // Chest reactor
-      ctx.fillStyle = '#3b2859';
-      ctx.beginPath();
-      ctx.arc(0, -24, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ff4d6d';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Crimson arms & legs
-      ctx.fillStyle = '#9e2a4b';
-      ctx.fillRect(-52, -46, 18, 56);
-      ctx.fillRect(34, -46, 18, 56);
-      ctx.fillRect(-28, 20, 22, 46);
-      ctx.fillRect(6, 20, 22, 46);
-
-      // Violet gauntlets & boots
-      ctx.fillStyle = '#6d4c9c';
-      ctx.fillRect(-54, -4, 22, 26);
-      ctx.fillRect(32, -4, 22, 26);
-      ctx.fillRect(-32, 46, 28, 24);
-      ctx.fillRect(4, 46, 28, 24);
-
-      // Head
-      ctx.fillStyle = '#9e2a4b';
-      ctx.beginPath();
-      ctx.roundRect(-20, -86, 40, 36, 8);
-      ctx.fill();
-      ctx.fillStyle = '#d98a6c';
-      ctx.fillRect(-13, -70, 26, 16);
-      ctx.fillStyle = '#ff2a55';
-      ctx.fillRect(-10, -67, 6, 5);
-      ctx.fillRect(4, -67, 6, 5);
-
-      // HP bar
-      ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(-32, -102, 64, 6);
-      ctx.fillStyle = '#ff3b5c';
-      ctx.fillRect(-32, -102, 64 * Math.max(0, e.hp / e.maxHp), 6);
-
+      ctx.fillStyle = '#6d4c9c'; ctx.beginPath(); ctx.roundRect(-34, -52, 68, 72, 10); ctx.fill();
+      ctx.fillStyle = '#9e2a4b'; ctx.fillRect(-52, -46, 18, 56); ctx.fillRect(34, -46, 18, 56); ctx.fillRect(-28, 20, 22, 46); ctx.fillRect(6, 20, 22, 46);
+      ctx.fillStyle = '#6d4c9c'; ctx.fillRect(-54, -4, 22, 26); ctx.fillRect(32, -4, 22, 26); ctx.fillRect(-32, 46, 28, 24); ctx.fillRect(4, 46, 28, 24);
+      ctx.fillStyle = '#9e2a4b'; ctx.beginPath(); ctx.roundRect(-20, -86, 40, 36, 8); ctx.fill();
+      ctx.fillStyle = '#ff2a55'; ctx.fillRect(-10, -67, 6, 5); ctx.fillRect(4, -67, 6, 5);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(-32, -102, 64, 6);
+      ctx.fillStyle = '#ff3b5c'; ctx.fillRect(-32, -102, 64 * Math.max(0, e.hp / e.maxHp), 6);
       ctx.restore();
     }
 
     function drawDoom(d) {
-      ctx.save();
-      ctx.translate(d.x, d.y);
-
-      // Forest-green cape
-      ctx.fillStyle = '#1f3b28';
-      ctx.beginPath();
-      ctx.moveTo(-58, -76);
-      ctx.quadraticCurveTo(0, -136, 58, -76);
-      ctx.lineTo(78, 76);
-      ctx.lineTo(-78, 76);
-      ctx.closePath();
-      ctx.fill();
-
-      // Armored legs & crossed arms
-      ctx.fillStyle = '#9aa3ad';
-      ctx.fillRect(-38, 28, 30, 44);
-      ctx.fillRect(8, 28, 30, 44);
-      ctx.fillStyle = '#1f3b28';
-      ctx.fillRect(-46, 8, 92, 26);
-
-      // Funko-style riveted silver mask
-      ctx.fillStyle = '#b8c0c8';
-      ctx.beginPath();
-      ctx.roundRect(-52, -104, 104, 92, 24);
-      ctx.fill();
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-
-      // Eye slits & mouth grille
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(-34, -64, 24, 12);
-      ctx.fillRect(10, -64, 24, 12);
-      ctx.fillRect(-22, -32, 44, 10);
-
-      // Crossed arms
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(-46, -12, 92, 24);
-
-      // Doom HP bar
-      ctx.fillStyle = 'rgba(0,0,0,0.75)';
-      ctx.fillRect(-110, -134, 220, 12);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(-110, -134, 220 * Math.max(0, d.hp / d.maxHp), 12);
-
+      ctx.save(); ctx.translate(d.x, d.y);
+      ctx.fillStyle = '#1f3b28'; ctx.beginPath(); ctx.moveTo(-58, -76); ctx.quadraticCurveTo(0, -136, 58, -76); ctx.lineTo(78, 76); ctx.lineTo(-78, 76); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#9aa3ad'; ctx.fillRect(-38, 28, 30, 44); ctx.fillRect(8, 28, 30, 44);
+      ctx.fillStyle = '#b8c0c8'; ctx.beginPath(); ctx.roundRect(-52, -104, 104, 92, 24); ctx.fill();
+      ctx.fillStyle = '#111827'; ctx.fillRect(-34, -64, 24, 12); ctx.fillRect(10, -64, 24, 12); ctx.fillRect(-22, -32, 44, 10);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-46, -12, 92, 24);
+      ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(-110, -134, 220, 12);
+      ctx.fillStyle = '#22c55e'; ctx.fillRect(-110, -134, 220 * Math.max(0, d.hp / d.maxHp), 12);
       ctx.restore();
     }
 
     function drawBeam() {
-      const originX = 212;
-      const originY = 450;
+      const originX = 212, originY = 450;
       const jitter = (Math.random() - 0.5) * (8 * state.powerMult);
-      const tx = state.mouse.x;
-      const ty = state.mouse.y + jitter;
-
+      const tx = state.mouse.x, ty = state.mouse.y + jitter;
       if (state.ultTimer > 0) {
         ctx.save();
         const g = ctx.createLinearGradient(originX, originY, 1280, ty);
-        g.addColorStop(0, '#fff5f7');
-        g.addColorStop(0.4, '#ff1e42');
-        g.addColorStop(1, '#ffd84d');
-        ctx.strokeStyle = g;
-        ctx.lineWidth = 68 * state.ultTimer;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(originX, originY);
-        ctx.lineTo(1280, ty);
-        ctx.stroke();
-        ctx.restore();
+        g.addColorStop(0, '#fff5f7'); g.addColorStop(0.4, '#ff1e42'); g.addColorStop(1, '#ffd84d');
+        ctx.strokeStyle = g; ctx.lineWidth = 68 * state.ultTimer; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(originX, originY); ctx.lineTo(1280, ty); ctx.stroke(); ctx.restore();
         return;
       }
-
       if (!state.firing) return;
-
       ctx.save();
       const width = 14 * state.powerMult;
-      ctx.strokeStyle = 'rgba(255, 30, 66, 0.35)';
-      ctx.lineWidth = width * 2.1;
-      ctx.beginPath();
-      ctx.moveTo(originX, originY);
-      ctx.lineTo(tx, ty);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#ff1e42';
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.moveTo(originX, originY);
-      ctx.lineTo(tx, ty);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#fff0f3';
-      ctx.lineWidth = Math.max(3, width * 0.35);
-      ctx.beginPath();
-      ctx.moveTo(originX, originY);
-      ctx.lineTo(tx, ty);
-      ctx.stroke();
+      ctx.strokeStyle = '#ff1e42'; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(originX, originY); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.strokeStyle = '#fff0f3'; ctx.lineWidth = Math.max(3, width * 0.35); ctx.beginPath(); ctx.moveTo(originX, originY); ctx.lineTo(tx, ty); ctx.stroke();
       ctx.restore();
     }
 
     function drawJetEnding() {
       const j = state.jet;
-      ctx.save();
-      ctx.translate(j.x, j.y);
-      ctx.rotate(-0.14);
-      ctx.fillStyle = '#1e293b';
-      ctx.beginPath();
-      ctx.moveTo(95, 0);
-      ctx.lineTo(-75, -24);
-      ctx.lineTo(-95, -52);
-      ctx.lineTo(-55, 0);
-      ctx.lineTo(-95, 52);
-      ctx.lineTo(-75, 24);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-35, -8, 45, 16);
-      ctx.restore();
+      ctx.save(); ctx.translate(j.x, j.y); ctx.rotate(-0.14);
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(95, 0); ctx.lineTo(-75, -24); ctx.lineTo(-95, -52); ctx.lineTo(-55, 0); ctx.lineTo(-95, 52); ctx.lineTo(-75, 24); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(-35, -8, 45, 16); ctx.restore();
     }
 
     function update(dt) {
       state.time += dt;
       if (state.paused) return;
-
       if (state.ultTimer > 0) state.ultTimer = Math.max(0, state.ultTimer - dt);
       if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 45);
 
       if (state.mode === 'ending') {
-        state.jet.active = true;
-        state.jet.x += 260 * dt;
-        state.jet.y -= 75 * dt;
+        state.jet.active = true; state.jet.x += 260 * dt; state.jet.y -= 75 * dt;
         if (state.jet.x > 1420) {
+          recordScore(state.score, 'Historia');
           overlay.classList.remove('hidden');
           ovTitle.textContent = '¡Incursión contenida!';
           ovDesc.textContent = 'El X-Jet despegó con los X-Men. ¿Quieres continuar en Modo Infinito?';
           btnStart.textContent = 'Entrar a Modo Infinito';
           btnStart.onclick = () => startGame(true);
-          saveScore(state.score, 'Historia');
           state.mode = 'menu';
         }
         return;
       }
-
       if (state.mode !== 'playing') return;
 
-      // Spawn enemies
       if (state.spawnQueue.length > 0) {
         state.spawnCooldown -= dt;
         if (state.spawnCooldown <= 0) {
@@ -690,145 +638,82 @@
         }
       }
 
-      // Beam damage & manual power vs ult charge trade-off
       if (state.firing) {
-        const originX = 212;
-        const originY = 450;
-        const dx = state.mouse.x - originX;
-        const dy = state.mouse.y - originY;
-        const len = Math.hypot(dx, dy) || 1;
-        const nx = dx / len;
-        const ny = dy / len;
-
-        // Higher powerMult slows ult charging
-        const ultRate = Math.max(3.5, 18 / state.powerMult);
-        state.ultCharge = Math.min(100, state.ultCharge + ultRate * dt);
-
+        const originX = 212, originY = 450;
+        const dx = state.mouse.x - originX, dy = state.mouse.y - originY;
+        const len = Math.hypot(dx, dy) || 1, nx = dx / len, ny = dy / len;
+        state.ultCharge = Math.min(100, state.ultCharge + Math.max(3.5, 18 / state.powerMult) * dt);
         const dmg = 115 * state.powerMult * dt;
         for (const e of state.enemies) {
           const proj = (e.x - originX) * nx + (e.y - originY) * ny;
-          if (proj > 0) {
-            const cx = originX + nx * proj;
-            const cy = originY + ny * proj;
-            if (Math.hypot(e.x - cx, e.y - cy) < 56) {
-              e.hp -= dmg;
-              if (Math.random() < 0.45) spawnSparks(e.x, e.y, '#ff4d6d', 2);
-            }
+          if (proj > 0 && Math.hypot(e.x - (originX + nx * proj), e.y - (originY + ny * proj)) < 56) {
+            e.hp -= dmg; if (Math.random() < 0.45) spawnSparks(e.x, e.y, '#ff4d6d', 2);
           }
         }
         if (state.doom) {
           const proj = (state.doom.x - originX) * nx + (state.doom.y - originY) * ny;
-          if (proj > 0) {
-            const cx = originX + nx * proj;
-            const cy = originY + ny * proj;
-            if (Math.hypot(state.doom.x - cx, state.doom.y - cy) < 82) {
-              state.doom.hp -= dmg * 0.85;
-              if (Math.random() < 0.5) spawnSparks(state.doom.x, state.doom.y, '#ffd84d', 3);
-            }
+          if (proj > 0 && Math.hypot(state.doom.x - (originX + nx * proj), state.doom.y - (originY + ny * proj)) < 82) {
+            state.doom.hp -= dmg * 0.85; if (Math.random() < 0.5) spawnSparks(state.doom.x, state.doom.y, '#ffd84d', 3);
           }
         }
       }
 
-      // Enemies update
       for (let i = state.enemies.length - 1; i >= 0; i--) {
         const e = state.enemies[i];
         e.phase += dt * 3;
         if (e.x > 460) e.x -= e.speed * dt;
         if (e.type === 'aerial') e.y = e.baseY + Math.sin(e.phase) * 28;
-
         e.attackTimer -= dt;
         if (e.attackTimer <= 0) {
           e.attackTimer = e.type === 'fast' ? 1.4 : 2.3;
           const a = Math.atan2(510 - e.y, 195 - e.x);
-          state.projectiles.push({
-            x: e.x - 20, y: e.y - 20,
-            vx: Math.cos(a) * 320, vy: Math.sin(a) * 320,
-            dmg: e.type === 'armored' ? 13 : 8,
-            color: '#ff4d6d'
-          });
+          state.projectiles.push({ x: e.x - 20, y: e.y - 20, vx: Math.cos(a) * 320, vy: Math.sin(a) * 320, dmg: e.type === 'armored' ? 13 : 8, color: '#ff4d6d' });
         }
-
-        if (e.hp <= 0) {
-          state.score += e.type === 'armored' ? 250 : 120;
-          spawnSparks(e.x, e.y, '#ff9aa2', 16);
-          state.enemies.splice(i, 1);
-        }
+        if (e.hp <= 0) { state.score += e.type === 'armored' ? 250 : 120; spawnSparks(e.x, e.y, '#ff9aa2', 16); state.enemies.splice(i, 1); }
       }
 
-      // Doom update
       if (state.doom) {
         const d = state.doom;
         d.y = d.baseY + Math.sin(state.time * 2.2) * 34;
         d.attackTimer -= dt;
         if (d.attackTimer <= 0) {
-          d.pattern = (d.pattern + 1) % 2;
-          d.attackTimer = 1.65;
+          d.pattern = (d.pattern + 1) % 2; d.attackTimer = 1.65;
           const count = d.pattern === 0 ? 3 : 5;
           for (let k = 0; k < count; k++) {
-            const spread = (k - (count - 1) / 2) * 0.14;
-            const a = Math.atan2(510 - d.y, 195 - d.x) + spread;
-            state.projectiles.push({
-              x: d.x - 40, y: d.y - 20,
-              vx: Math.cos(a) * 360, vy: Math.sin(a) * 360,
-              dmg: 14,
-              color: '#4ade80'
-            });
+            const a = Math.atan2(510 - d.y, 195 - d.x) + (k - (count - 1) / 2) * 0.14;
+            state.projectiles.push({ x: d.x - 40, y: d.y - 20, vx: Math.cos(a) * 360, vy: Math.sin(a) * 360, dmg: 14, color: '#4ade80' });
           }
         }
         if (d.hp <= 0) {
-          state.score += 2500;
-          spawnSparks(d.x, d.y, '#4ade80', 45);
-          state.doom = null;
-          if (!state.endless) {
-            state.mode = 'ending';
-            return;
-          } else {
-            state.round += 1;
-            buildRound(state.round);
-          }
+          state.score += 2500; spawnSparks(d.x, d.y, '#4ade80', 45); state.doom = null;
+          if (!state.endless) { state.mode = 'ending'; return; }
+          state.round += 1; buildRound(state.round);
         }
       }
 
-      // Projectiles
       for (let i = state.projectiles.length - 1; i >= 0; i--) {
-        const p = state.projectiles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        if (Math.hypot(p.x - 195, p.y - 510) < 52) {
-          state.hp = Math.max(0, state.hp - p.dmg);
-          state.shake = 10;
-          spawnSparks(p.x, p.y, p.color, 8);
-          state.projectiles.splice(i, 1);
-          continue;
-        }
+        const p = state.projectiles[i]; p.x += p.vx * dt; p.y += p.vy * dt;
+        if (Math.hypot(p.x - 195, p.y - 510) < 52) { state.hp = Math.max(0, state.hp - p.dmg); state.shake = 10; spawnSparks(p.x, p.y, p.color, 8); state.projectiles.splice(i, 1); continue; }
         if (p.x < -40 || p.y > 760 || p.y < -40) state.projectiles.splice(i, 1);
       }
 
-      // Sparks
       for (let i = state.sparks.length - 1; i >= 0; i--) {
-        const s = state.sparks[i];
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
-        s.vy += 420 * dt;
-        s.life -= dt;
+        const s = state.sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 420 * dt; s.life -= dt;
         if (s.life <= 0) state.sparks.splice(i, 1);
       }
 
-      // Round progression & fatigue
       if (state.spawnQueue.length === 0 && state.enemies.length === 0 && !state.doom) {
-        state.round += 1;
-        state.fatigue = Math.min(1, state.fatigue + 0.14);
-        state.maxHp = Math.max(55, 100 - state.round * 4);
-        state.hp = Math.min(state.maxHp, state.hp + 18);
+        state.round += 1; state.fatigue = Math.min(1, state.fatigue + 0.14);
+        state.maxHp = Math.max(55, 100 - state.round * 4); state.hp = Math.min(state.maxHp, state.hp + 18);
         buildRound(state.round);
       }
 
       if (state.hp <= 0) {
         state.mode = 'gameover';
-        saveScore(state.score, state.endless ? 'Infinito' : 'Historia');
+        recordScore(state.score, state.endless ? 'Infinito' : 'Historia');
         overlay.classList.remove('hidden');
         ovTitle.textContent = 'Cíclope ha caído';
-        ovDesc.textContent = `Puntuación final: ${state.score.toLocaleString('es-MX')} en la ronda ${state.round}.`;
+        ovDesc.textContent = `Puntuación final de ${state.player}: ${state.score.toLocaleString('es-MX')} en la ronda ${state.round}.`;
         btnStart.textContent = 'Reintentar';
         btnStart.onclick = () => startGame(false);
       }
@@ -842,39 +727,20 @@
 
     function render() {
       ctx.save();
-      if (state.shake > 0) {
-        ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
-      }
-      drawSkyAndMansion();
-      drawBeam();
-      drawCyclops();
+      if (state.shake > 0) ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+      drawSkyAndMansion(); drawBeam(); drawCyclops();
       for (const e of state.enemies) drawSentinel(e);
       if (state.doom) drawDoom(state.doom);
-
-      for (const p of state.projectiles) {
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      for (const s of state.sparks) {
-        ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
-        ctx.fillStyle = s.color;
-        ctx.fillRect(s.x, s.y, 4, 4);
-      }
+      for (const p of state.projectiles) { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill(); }
+      for (const s of state.sparks) { ctx.globalAlpha = Math.max(0, s.life / s.maxLife); ctx.fillStyle = s.color; ctx.fillRect(s.x, s.y, 4, 4); }
       ctx.globalAlpha = 1;
-
       if (state.jet.active || state.mode === 'ending') drawJetEnding();
       ctx.restore();
     }
 
     function loop(ts) {
       const dt = Math.min(0.05, (ts - (loop.last || ts)) / 1000);
-      loop.last = ts;
-      update(dt);
-      render();
-      requestAnimationFrame(loop);
+      loop.last = ts; update(dt); render(); requestAnimationFrame(loop);
     }
 
     canvas.addEventListener('mousemove', (e) => {
@@ -882,28 +748,95 @@
       state.mouse.x = ((e.clientX - r.left) / r.width) * 1280;
       state.mouse.y = ((e.clientY - r.top) / r.height) * 720;
     });
-    canvas.addEventListener('mousedown', (e) => {
-      if (e.button === 2) triggerUlt();
-      else state.firing = true;
-    });
+    canvas.addEventListener('mousedown', (e) => { if (e.button === 2) triggerUlt(); else state.firing = true; });
     window.addEventListener('mouseup', () => { state.firing = false; });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     window.addEventListener('keydown', (e) => {
+      if (document.activeElement === playerNameInput || document.activeElement === syncJson || document.activeElement === sbUrlInput || document.activeElement === sbKeyInput) return;
       if (e.key === 'q' || e.key === 'Q') state.powerMult = Math.max(0.8, state.powerMult - 0.1);
       if (e.key === 'e' || e.key === 'E') state.powerMult = Math.min(1.8, state.powerMult + 0.1);
       if (e.key === 'r' || e.key === 'R') triggerUlt();
       if (e.key === 'p' || e.key === 'P') state.paused = !state.paused;
     });
 
-    btnStart.onclick = () => startGame(false);
-    btnRestart.onclick = () => startGame(false);
-    btnStyle.onclick = () => {
-      state.style = state.style === 'funko' ? 'doomsday' : 'funko';
-      btnStyle.textContent = state.style === 'funko' ? 'Estilo: Funko Pop!' : 'Estilo: Doomsday';
+    // Tabs
+    const tabs = [
+      ['tab-local', 'panel-local'],
+      ['tab-global', 'panel-global'],
+      ['tab-sync', 'panel-sync']
+    ];
+    for (const [tId, pId] of tabs) {
+      document.getElementById(tId).onclick = () => {
+        for (const [t, p] of tabs) {
+          document.getElementById(t).classList.toggle('active', t === tId);
+          document.getElementById(p).style.display = p === pId ? 'block' : 'none';
+        }
+        if (tId === 'tab-global') fetchGlobalScores();
+      };
+    }
+
+    document.getElementById('btn-save-name').onclick = () => {
+      state.player = (playerNameInput.value || 'Invitado').trim().slice(0, 20) || 'Invitado';
+      localStorage.setItem(STORAGE_PLAYER, state.player);
+      hudPlayer.textContent = `Jugador: ${state.player}`;
+      setStatus(`Apodo guardado: ${state.player}`);
     };
 
-    renderScores();
+    document.getElementById('btn-save-sb').onclick = () => {
+      const cfg = {
+        url: sbUrlInput.value.trim(),
+        key: sbKeyInput.value.trim(),
+        table: (sbTableInput.value || 'high_scores').trim()
+      };
+      localStorage.setItem(STORAGE_SB, JSON.stringify(cfg));
+      setStatus('Configuración de Supabase guardada.');
+      fetchGlobalScores();
+    };
+    document.getElementById('btn-refresh-sb').onclick = fetchGlobalScores;
+
+    document.getElementById('btn-export').onclick = () => {
+      syncJson.value = JSON.stringify(loadLocalScores(), null, 2);
+      setStatus('JSON exportado.');
+    };
+    document.getElementById('btn-copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(syncJson.value || JSON.stringify(loadLocalScores())); setStatus('Copiado al portapapeles.'); }
+      catch { setStatus('No se pudo copiar automáticamente.', true); }
+    };
+    document.getElementById('btn-import').onclick = () => {
+      try {
+        const incoming = JSON.parse(syncJson.value);
+        if (!Array.isArray(incoming)) throw new Error('Formato inválido');
+        const current = loadLocalScores();
+        const seen = new Set(current.map(x => `${x.player}|${x.score}|${x.mode}|${x.date}`));
+        for (const item of incoming) {
+          const key = `${item.player}|${item.score}|${item.mode}|${item.date}`;
+          if (!seen.has(key)) { current.push(item); seen.add(key); }
+        }
+        saveLocalScores(current);
+        setStatus('Puntuaciones importadas y fusionadas.');
+      } catch (e) { setStatus(`Error al importar: ${e.message}`, true); }
+    };
+
+    btnStart.onclick = () => startGame(false);
+    btnRestart.onclick = () => startGame(false);
+    document.getElementById('btn-scores').onclick = () => {
+      ovTitle.textContent = 'Marcadores y Apodo';
+      ovDesc.textContent = 'Revisa tus récords locales, conecta el marcador global o intercambia JSON con tus amigos.';
+      btnStart.textContent = state.mode === 'playing' ? 'Continuar partida' : 'Iniciar Incursión';
+      btnStart.onclick = () => state.mode === 'playing' ? overlay.classList.add('hidden') : startGame(false);
+      renderLocalScores();
+      overlay.classList.remove('hidden');
+    };
+    document.getElementById('btn-style').onclick = () => {
+      state.style = state.style === 'funko' ? 'doomsday' : 'funko';
+      document.getElementById('btn-style').textContent = state.style === 'funko' ? 'Estilo: Funko Pop!' : 'Estilo: Doomsday';
+    };
+
+    playerNameInput.value = state.player;
+    hudPlayer.textContent = `Jugador: ${state.player}`;
+    initSbInputs();
+    renderLocalScores();
     requestAnimationFrame(loop);
   </script>
 </body>
